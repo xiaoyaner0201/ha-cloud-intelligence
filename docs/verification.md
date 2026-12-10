@@ -4,7 +4,8 @@
 
 Host pure-core tooling is pinned in [requirements-dev.txt](../requirements-dev.txt):
 Python 3.13.12, coverage 7.10.6 and ruff 0.12.12. The runtime core has no dependencies.
-The installable HA component requires cryptography 48.0.1.
+The installable HA component requires cryptography 48.0.1 or newer (a floor, not a pin, so it
+resolves under HA releases that pin a newer cryptography, e.g. HA 2026.11.1 pins 50.0.2).
 
 ```sh
 python3.13 -m venv .venv

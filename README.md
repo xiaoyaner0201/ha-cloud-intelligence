@@ -212,7 +212,8 @@ is separate. All data is synthetic; device transports are blocked or stubbed, wi
 real UDP endpoint tests restricted to loopback. No
 production HA directory is mounted. `make check-core` has no HA runtime dependency;
 `make check-ha` runs the container suite explicitly. Runtime dependency:
-`cryptography==48.0.1`, pinned by the component manifest.
+`cryptography>=48.0.1` (a floor in the component manifest, so it installs alongside the
+cryptography version Home Assistant itself pins).
 
 - [Requirements and property table](docs/requirements.md)
 - [Architecture](docs/architecture.md) · [Verification](docs/verification.md)
