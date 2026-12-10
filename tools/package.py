@@ -64,7 +64,7 @@ def validate_package():
     assert manifest["config_flow"] is True
     assert manifest["iot_class"] == "local_polling"
     assert manifest["integration_type"] == "device"
-    assert manifest["requirements"] == ["cryptography==48.0.1"]
+    assert manifest["requirements"] == ["cryptography>=48.0.1"]
 
     hacs = json.loads((ROOT / "hacs.json").read_text())
     assert set(hacs) == {"name", "homeassistant"}
