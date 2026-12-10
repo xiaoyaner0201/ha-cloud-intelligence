@@ -11,7 +11,8 @@ permissions:
 jobs:
   check-core:
     name: Core checks (Python 3.13)
-    runs-on: ubuntu-latest
+    # Pinned: ubuntu-latest moved to 26.04, where setup-python has no 3.13.12 build.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - name: Check out source
