@@ -1,0 +1,82 @@
+name: check
+# Required check for pull requests: the main branch ruleset requires the `check` job (GitHub Actions).
+# Core checks, the Home Assistant container suite plus package build, and HACS validation; `check` aggregates.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check-core:
+    name: Core checks (Python 3.13)
+    # Pinned: ubuntu-latest moved to 26.04, where setup-python has no 3.13.12 build.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13.12"
+      - name: Install pinned core tools
+        run: python -m pip install --disable-pip-version-check -r requirements-dev.txt
+      - name: Run core checks
+        run: make PYTHON=python check-core
+
+  check-ha-and-package:
+    name: HA container and package
+    # Pinned for the same reason; this job only needs Docker and the runner's python3.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Pull the fixed HA image first
+        run: docker pull --platform linux/amd64 ghcr.io/home-assistant/home-assistant:2026.9.1
+      - name: Run HA checks and build package
+        run: make PYTHON=python3 check-ha package
+
+  validate-hacs:
+    name: HACS repository validation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Validate integration metadata and brand
+        uses: hacs/action@6e9f135ae51ca546d08093cf740217f442bb4561 # main after 22.5.0 (official commit)
+        with:
+          category: integration
+          comment: false
+
+  check:
+    name: check
+    # Aggregator: the ruleset requires only this job. `always()` plus the result test makes a failed,
+    # cancelled or skipped dependency fail the gate instead of passing silently.
+    if: always()
+    needs: [check-core, check-ha-and-package, validate-hacs]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Every required job succeeded
+        env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+        run: |
+          echo "$RESULTS"
+          python3 -c 'import json, os, sys; r = json.loads(os.environ["RESULTS"]); sys.exit(0 if r and all(x == "success" for x in r) else 1)'
